@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./App.css";
 
-// 1. Header Component
+// Header Component
 function Header() {
   return (
     <header className="header">
@@ -11,49 +11,52 @@ function Header() {
   );
 }
 
-// 2. Statistics Component
+// Statistics Component
 function Stats({ tasks }) {
   const total = tasks.length;
-  const completed = tasks.filter(t => t.completed).length;
+  const completed = tasks.filter(task => task.completed).length;
   const pending = total - completed;
 
   return (
     <div className="stats">
       <div className="stat-card">
-        <h3>{total}</h3>
+        <h2>{total}</h2>
         <p>Total Tasks</p>
       </div>
 
       <div className="stat-card">
-        <h3>{completed}</h3>
+        <h2>{completed}</h2>
         <p>Completed</p>
       </div>
 
       <div className="stat-card">
-        <h3>{pending}</h3>
+        <h2>{pending}</h2>
         <p>Pending</p>
       </div>
     </div>
   );
 }
 
-// 3. Task Form Component
+// Task Form Component
 function TaskForm({ addTask }) {
   const [title, setTitle] = useState("");
 
-  const handleSubmit = (e) => {
+  function handleSubmit(e) {
     e.preventDefault();
-    addTask(title);
+
+    if (title.trim() === "") return;
+
+    addTask(title.trim());
     setTitle("");
-  };
+  }
 
   return (
     <form className="task-form" onSubmit={handleSubmit}>
       <input
         type="text"
-        placeholder="Enter a new task..."
+        placeholder="Enter your new task..."
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={e => setTitle(e.target.value)}
       />
 
       <button type="submit">+ Add Task</button>
@@ -61,7 +64,7 @@ function TaskForm({ addTask }) {
   );
 }
 
-// 4. Task Card Component
+// Task Card Component
 function TaskCard({ task, toggleTask, deleteTask }) {
   return (
     <div className="task-card">
@@ -87,14 +90,14 @@ function TaskCard({ task, toggleTask, deleteTask }) {
   );
 }
 
-// 5. Task List Component
+// Task List Component
 function TaskList({ tasks, toggleTask, deleteTask }) {
   return (
     <div className="task-list">
       <h2>Your Tasks</h2>
 
       {tasks.length === 0 ? (
-        <p className="empty">No tasks found. Add a new task!</p>
+        <p className="empty">No tasks available. Add a new task!</p>
       ) : (
         tasks.map(task => (
           <TaskCard
@@ -109,52 +112,59 @@ function TaskList({ tasks, toggleTask, deleteTask }) {
   );
 }
 
-// Main App Component
+// Main Application
 function App() {
   const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem("tasks");
+    try {
+      const savedTasks = localStorage.getItem("taskflow-tasks");
 
-    return saved ? JSON.parse(saved) : [
-      { id: 1, title: "Complete React assignment", completed: false },
-      { id: 2, title: "Learn JavaScript concepts", completed: true },
-      { id: 3, title: "Prepare project report", completed: false }
-    ];
+      return savedTasks
+        ? JSON.parse(savedTasks)
+        : [
+            { id: 1, title: "Complete React Assignment", completed: false },
+            { id: 2, title: "Learn JavaScript", completed: true },
+            { id: 3, title: "Prepare Project Report", completed: false }
+          ];
+    } catch {
+      return [];
+    }
   });
 
   const [filter, setFilter] = useState("All");
 
-  // Save tasks in Local Storage
+  // Save tasks using useEffect
   useEffect(() => {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+    localStorage.setItem("taskflow-tasks", JSON.stringify(tasks));
   }, [tasks]);
 
   // Add Task
-  const addTask = (title) => {
-    if (!title.trim()) return;
+  function addTask(title) {
+    const newTask = {
+      id: Date.now(),
+      title: title,
+      completed: false
+    };
 
-    setTasks([
-      ...tasks,
-      {
-        id: Date.now(),
-        title: title,
-        completed: false
-      }
-    ]);
-  };
+    setTasks(previous => [...previous, newTask]);
+  }
 
   // Complete Task
-  const toggleTask = (id) => {
-    setTasks(tasks.map(task =>
-      task.id === id
-        ? { ...task, completed: !task.completed }
-        : task
-    ));
-  };
+  function toggleTask(id) {
+    setTasks(previous =>
+      previous.map(task =>
+        task.id === id
+          ? { ...task, completed: !task.completed }
+          : task
+      )
+    );
+  }
 
   // Delete Task
-  const deleteTask = (id) => {
-    setTasks(tasks.filter(task => task.id !== id));
-  };
+  function deleteTask(id) {
+    setTasks(previous =>
+      previous.filter(task => task.id !== id)
+    );
+  }
 
   // Filter Tasks
   const filteredTasks = tasks.filter(task => {
@@ -168,10 +178,10 @@ function App() {
       <Header />
 
       <main className="container">
-        <div className="welcome">
+        <section className="welcome">
           <h2>My Task Board</h2>
           <p>Organize your work and achieve your goals.</p>
-        </div>
+        </section>
 
         <Stats tasks={tasks} />
 
